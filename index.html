@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>居家庫存管理</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lam's Home Inventory Tracker</title>
+    <style>
+        /* 基礎重置，確保 iOS 不會跑版 */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        input, select, button { -webkit-appearance: none; appearance: none; outline: none; font-family: inherit; }
+        
+        :root {
+            --bg: #f1f5f9;
+            --primary: #2563eb;
+            --slate: #64748b;
+            --text: #1e293b;
+        }
+
+        body {
+            font-family: -apple-system, system-ui, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .container { max-width: 500px; margin: 0 auto; padding-bottom: 50px; }
+
+        /* Header */
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .logo h1 { margin: 0; font-size: 24px; font-weight: 800; color: #0f172a; }
+        .logo p { margin: 0; font-size: 10px; color: var(--slate); text-transform: uppercase; letter-spacing: 1px; }
+        
+        .btn-manage {
+            background: #fff; color: var(--primary); border: 1px solid #dbeafe;
+            padding: 8px 16px; border-radius: 99px; font-size: 13px; font-weight: 600;
+        }
+
+        /* 卡片設計 */
+        .card { background: white; border-radius: 24px; padding: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        
+        input, select {
+            width: 100%; background: #f8fafc; border: 1px solid #e2e8f0;
+            padding: 12px 16px; border-radius: 14px; margin-bottom: 10px; font-size: 16px;
+        }
+
+        .row { display: flex; gap: 8px; }
+        
+        .btn-main {
+            width: 100%; background: var(--primary); color: white; border: none;
+            padding: 15px; border-radius: 16px; font-weight: 800; font-size: 16px; margin-top: 5px;
+        }
+        
+        .btn-cancel { display: none; width: 100%; background: #f1f5f9; color: var(--slate); border: none; padding: 12px; border-radius: 14px; margin-top: 8px; font-weight: 600; }
+        .edit-mode .btn-cancel { display: block; }
+
+        /* 搜尋與過濾 */
+        .search-box { background: #f1f5f9; border: none; margin-top: 15px; }
+        .filter-wrap { display: flex; gap: 8px; overflow-x: auto; padding: 5px 0 15px 0; }
+        .filter-wrap::-webkit-scrollbar { display: none; }
+        .f-btn { 
+            padding: 8px 18px; border-radius: 99px; background: white; border: 1px solid #e2e8f0;
+            white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--slate);
+        }
+        .f-btn.active { background: #1e293b; color: white; border-color: #1e293b; }
+
+        /* 項目列表 */
+        .item {
+            padding: 18px; border-radius: 24px; margin-bottom: 12px;
+            display: flex; flex-direction: column; gap: 10px; border: 1px solid rgba(0,0,0,0.05);
+        }
+        .item-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        .item-info b { font-size: 18px; display: block; color: #0f172a; }
+        .item-info small { color: #475569; font-size: 13px; background: rgba(255,255,255,0.4); padding: 2px 6px; border-radius: 6px; }
+        .item-cat-label { font-size: 9px; font-weight: 800; opacity: 0.4; text-transform: uppercase; }
+
+        .qty-ctrl { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.3); padding: 5px; border-radius: 99px; }
+        .btn-q { width: 34px; height: 34px; border-radius: 50%; border: none; background: white; font-weight: bold; font-size: 18px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .btn-q.plus { background: #1e293b; color: white; }
+
+        .item-footer { font-size: 9px; color: var(--slate); text-align: right; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 8px; opacity: 0.6; font-style: italic; }
+        
+        .hidden { display: none; }
+        .chip { padding: 6px 12px; border-radius: 99px; font-size: 11px; font-weight: bold; display: flex; align-items: center; gap: 6px; border: 1px solid rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="logo">
+            <h1>Lam's Home</h1>
+            <p>Inventory Tracker</p>
+        </div>
+        <button class="btn-manage" onclick="toggleMgr()">管理類別</button>
+    </header>
+
+    <div id="mgr" class="card hidden">
+        <h3 style="margin-top:0; font-size:14px;">🎨 自定義類別</h3>
+        <div class="row">
+            <input type="text" id="newCatName" placeholder="類別名稱">
+            <input type="color" id="newCatColor" value="#e2e8f0" style="width:60px; padding:2px; height:45px;">
+        </div>
+        <button class="btn-main" onclick="addCat()" style="background:#1e293b; font-size:14px;">新增類別</button>
+        <div id="catChips" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:15px;"></div>
+    </div>
+
+    <div id="mainForm" class="card">
+        <input type="hidden" id="editIdx" value="-1">
+        <input type="text" id="iName" placeholder="📦 物品名稱">
+        <div class="row">
+            <select id="iCat"></select>
+            <div style="display:flex; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding-right:8px; width:100%;">
+                <input type="number" id="iQty" placeholder="數量" style="margin-bottom:0; border:none; background:transparent;">
+                <input type="text" id="iUnit" placeholder="單位" style="width:60px; margin:5px 0; border:none; background:#e2e8f0; font-size:12px; font-weight:bold; text-align:center; padding:0; border-radius:8px;">
+            </div>
+        </div>
+        <input type="text" id="iNote" placeholder="📝 備註 (位置、有效日期)">
+        
+        <button id="saveBtn" class="btn-main" onclick="save()">加入清單</button>
+        <button class="btn-cancel" onclick="clearForm()">取消編輯</button>
+
+        <div style="border-top:1px solid #f1f5f9; margin-top:20px; padding-top:15px;">
+            <input type="text" id="search" class="search-box" oninput="render()" placeholder="🔍 搜尋清單...">
+            <div id="filters" class="filter-wrap"></div>
+        </div>
+    </div>
+
+    <div id="invList"></div>
+</div>
+
+<script>
+    let cats = JSON.parse(localStorage.getItem('lam_cats')) || [
+        { name: '食品', color: '#ffedd5' },
+        { name: '日用品', color: '#dbeafe' },
+        { name: '冷凍', color: '#ccfbf1' }
+    ];
+    let inv = JSON.parse(localStorage.getItem('lam_inv')) || [];
+    let filter = 'ALL';
+
+    function getNow() {
+        const d = new Date();
+        return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    function render() {
+        const list = document.getElementById('invList');
+        const sKey = document.getElementById('search').value.toLowerCase();
+        
+        // 更新下拉選單
+        const sel = document.getElementById('iCat');
+        const curCat = sel.value;
+        sel.innerHTML = cats.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+        if(curCat) sel.value = curCat;
+
+        // 更新類別標籤
+        document.getElementById('catChips').innerHTML = cats.map((c, i) => `
+            <div class="chip" style="background:${c.color}">${c.name} <span onclick="delCat(${i})" style="opacity:0.3">✕</span></div>
+        `).join('');
+
+        // 更新過濾器
+        let fHtml = `<button onclick="setF('ALL')" class="f-btn ${filter==='ALL'?'active':''}">All Items</button>`;
+        cats.forEach(c => {
+            fHtml += `<button onclick="setF('${c.name}')" class="f-btn ${filter===c.name?'active':''}" style="${filter===c.name?'':'background:'+c.color}">${c.name}</button>`;
+        });
+        document.getElementById('filters').innerHTML = fHtml;
+
+        // 渲染列表
+        list.innerHTML = '';
+        let data = [...inv].reverse().filter(i => {
+            const mS = i.n.toLowerCase().includes(sKey) || (i.nt && i.nt.toLowerCase().includes(sKey));
+            const mF = filter === 'ALL' || i.c === filter;
+            return mS && mF;
+        });
+
+        data.forEach(item => {
+            const realIdx = inv.indexOf(item);
+            const cObj = cats.find(c => c.name === item.c) || {color:'#fff'};
+            const div = document.createElement('div');
+            div.className = 'item';
+            div.style.backgroundColor = cObj.color;
+            div.innerHTML = `
+                <div class="item-top">
+                    <div class="item-info" onclick="edit(${realIdx})">
+                        <span class="item-cat-label">${item.c}</span>
+                        <b>${item.n}</b>
+                        ${item.nt ? `<small>📝 ${item.nt}</small>` : ''}
+                    </div>
+                    <div class="qty-ctrl">
+                        <button class="btn-qty" onclick="upd(${realIdx},-1)">-</button>
+                        <span style="font-weight:bold; min-width:30px; text-align:center;">${item.q}<span style="font-size:10px; font-weight:normal; margin-left:2px;">${item.u||''}</span></span>
+                        <button class="btn-qty plus" onclick="upd(${realIdx},1)">+</button>
+                        <button onclick="del(${realIdx})" style="border:none; background:none; color:#94a3b8; padding-left:5px;">✕</button>
+                    </div>
+                </div>
+                <div class="item-footer">最後更新: ${item.t}</div>
+            `;
+            list.appendChild(div);
+        });
+
+        localStorage.setItem('lam_inv', JSON.stringify(inv));
+        localStorage.setItem('lam_cats', JSON.stringify(cats));
+    }
+
+    function save() {
+        const n = document.getElementById('iName').value;
+        const c = document.getElementById('iCat').value;
+        const q = parseInt(document.getElementById('iQty').value) || 0;
+        const u = document.getElementById('iUnit').value;
+        const nt = document.getElementById('iNote').value;
+        const eIdx = parseInt(document.getElementById('editIdx').value);
+        if(!n) return;
+
+        const obj = { n, c, q, u, nt, t: getNow() };
+        if(eIdx > -1) inv[eIdx] = obj;
+        else inv.push(obj);
+
+        clearForm();
+        render();
+    }
+
+    function edit(i) {
+        const item = inv[i];
+        document.getElementById('iName').value = item.n;
+        document.getElementById('iCat').value = item.c;
+        document.getElementById('iQty').value = item.q;
+        document.getElementById('iUnit').value = item.u || '';
+        document.getElementById('iNote').value = item.nt || '';
+        document.getElementById('editIdx').value = i;
+        document.getElementById('saveBtn').innerText = "更新項目";
+        document.body.classList.add('edit-mode');
+        window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    function clearForm() {
+        document.getElementById('iName').value = '';
+        document.getElementById('iQty').value = '';
+        document.getElementById('iUnit').value = '';
+        document.getElementById('iNote').value = '';
+        document.getElementById('editIdx').value = '-1';
+        document.getElementById('saveBtn').innerText = "加入清單";
+        document.body.classList.remove('edit-mode');
+    }
+
+    function upd(i, val) { inv[i].q = Math.max(0, inv[i].q + val); inv[i].t = getNow(); render(); }
+    function del(i) { if(confirm('確定移除？')) { inv.splice(i,1); render(); } }
+    function toggleMgr() { document.getElementById('mgr').classList.toggle('hidden'); }
+    function addCat() {
+        const n = document.getElementById('newCatName').value.trim();
+        const c = document.getElementById('newCatColor').value;
+        if(n && !cats.find(x => x.name === n)) { cats.push({name:n, color:c}); render(); }
+    }
+    function delCat(i) { if(confirm('刪除類別？')) { cats.splice(i,1); render(); } }
+    function setF(val) { filter = val; render(); }
+
+    render();
+</script>
+
+</body>
+</html>
+    
+  </body>
+  
+</html>
